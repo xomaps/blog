@@ -1,0 +1,49 @@
+<meta name="description" content="{{ if .IsHome }}{{ .Site.Params.description }}{{ else }}{{ with .Params.description }}{{ . }}{{ else }}{{ .Summary | plainify | truncate 160 }}{{ end }}{{ end }}">
+
+{{- if .Site.Params.opengraph }}
+    {{ template "_internal/opengraph.html" . }}
+{{- end }}
+{{- if .Site.Params.twitter_cards }}
+    {{ template "_internal/twitter_cards.html" . }}
+{{- end }}
+
+<link rel="canonical" href="{{ .Permalink }}">
+
+{{- $org := dict "@type" "Organization" "name" "广州信朴科技有限公司" "url" "https://www.xomaps.com" "sameAs" (slice "https://blog.xomaps.com" "https://github.com/xomaps") -}}
+<script type="application/ld+json">
+{{ (dict "@context" "https://schema.org" "@type" "WebSite" "name" .Site.Title "url" "https://blog.xomaps.com" "inLanguage" .Lang "publisher" $org) | jsonify (dict "indent" "  ") | safeJS }}
+</script>
+
+{{- if .IsPage }}
+{{- $desc := .Params.description | default (plainify .Summary | truncate 200) -}}
+{{- $kw := "" -}}
+{{- with .Params.tags }}{{ $kw = delimit . ", " }}{{ end -}}
+{{- $post := dict
+    "@context" "https://schema.org"
+    "@type" "BlogPosting"
+    "headline" .Title
+    "description" $desc
+    "datePublished" (.Date.Format "2006-01-02T15:04:05+08:00")
+    "dateModified" (.Lastmod.Format "2006-01-02T15:04:05+08:00")
+    "url" .Permalink
+    "mainEntityOfPage" (dict "@type" "WebPage" "@id" .Permalink)
+    "inLanguage" .Lang
+    "author" (dict "@type" "Organization" "name" "信朴科技（Xomaps）")
+    "publisher" (dict "@type" "Organization" "name" "信朴科技（Xomaps）" "url" "https://blog.xomaps.com")
+    "keywords" $kw -}}
+<script type="application/ld+json">
+{{ $post | jsonify (dict "indent" "  ") | safeJS }}
+</script>
+<script type="application/ld+json">
+{{ (dict "@context" "https://schema.org" "@type" "BreadcrumbList" "itemListElement" (slice
+    (dict "@type" "ListItem" "position" 1 "name" "首页" "item" "https://blog.xomaps.com/")
+    (dict "@type" "ListItem" "position" 2 "name" "文章" "item" "https://blog.xomaps.com/post/")
+    (dict "@type" "ListItem" "position" 3 "name" .Title "item" .Permalink))) | jsonify (dict "indent" "  ") | safeJS }}
+</script>
+{{- end }}
+
+{{- with .OutputFormats.Get "rss" }}
+{{ printf `<link rel="%s" type="%s" href="%s" title="%s">` .Rel .MediaType.Type .RelPermalink $.Site.Title | safeHTML }}
+{{- end }}
+
+<link rel="shortcut icon" href="{{ "favicon.ico" | relURL }}">
