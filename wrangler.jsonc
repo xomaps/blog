@@ -3,6 +3,13 @@
   // 部署命令：npx wrangler deploy（需先 wrangler login 或设置 CLOUDFLARE_API_TOKEN）
   "name": "blog",
   "compatibility_date": "2026-11-01",
+  // 只经 blog.xomaps.com 对外，关闭 workers.dev 生产与版本预览 URL
+  "workers_dev": false,
+  "preview_urls": false,
+  // 显式声明路由：保证每次 deploy 有可部署目标（无 routes 会 No targets deployed，只传版本不生效）
+  "routes": [
+    { "pattern": "blog.xomaps.com", "zone_name": "xomaps.com" }
+  ],
   "assets": {
     "directory": "./public",
     // Hugo 生成的 404.html 作为未匹配路径的响应
