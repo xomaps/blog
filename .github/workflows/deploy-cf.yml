@@ -1,8 +1,10 @@
-name: Deploy to Cloudflare Workers
+name: Deploy to Cloudflare Workers and self-hosted
 
-# 推送 main 自动部署 CF Worker blog（Hugo 构建 public/ 后 wrangler deploy）
-# 前置：仓库 Secrets 配置 CLOUDFLARE_API_TOKEN
-#   （CF 控制台 → My Profile → API Tokens → Create Token → 模板 "Edit Cloudflare Workers"）
+# 推送 main 双线部署：CF Worker blog（回退线）+ 自建服务器 rsync（2026-12-01 自托管）
+# Secrets：CLOUDFLARE_API_TOKEN（CF 回退线）；SERVER_HOST / SERVER_USER / SERVER_SSH_KEY（自托管线，
+#   未配置时自托管步骤自动跳过，不影响 CF 线）。
+# 服务器目录：/work/omaps-deploy/nginx/sites/blog-site（容器 /usr/share/nginx/blog-site），
+#   证书与上线顺序见 deploy-saas 仓 docs/sites-deploy.md。
 on:
   push:
     branches: [main]
@@ -39,3 +41,21 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx -y wrangler@latest deploy --config wrangler.jsonc
+
+      - name: Deploy to self-hosted server (rsync over SSH)
+        env:
+          SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+        run: |
+          if [ -z "$SSH_KEY" ] || [ -z "$SERVER_HOST" ] || [ -z "$SERVER_USER" ]; then
+            echo "::warning::SERVER_SSH_KEY / SERVER_HOST / SERVER_USER 未配置，跳过自托管部署"
+            exit 0
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
+            public/ "$SERVER_USER@$SERVER_HOST:/work/omaps-deploy/nginx/sites/blog-site/"
+          echo "已同步到 $SERVER_HOST:/work/omaps-deploy/nginx/sites/blog-site"
