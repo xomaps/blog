@@ -10,12 +10,37 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Dig from US runner
+      - name: DNS resolution from multiple resolvers
         run: |
           for d in www.omaps.cn omaps.cn www.xomaps.com xomaps.com blog.xomaps.com; do
             echo "== $d =="
-            dig +short "$d" A
-            dig +short "$d" CNAME
+            echo "-- default resolver:"; dig +short "$d" A
+            for r in 8.8.8.8 1.1.1.1 9.9.9.9 223.5.5.5; do
+              echo "-- @$r:"; dig +short @"$r" "$d" A
+            done
           done
-          echo "== 权威直查 www.omaps.cn =="
-          dig +short www.omaps.cn @ken.ns.cloudflare.com A
+
+      - name: Simulate LE HTTP-01 validation (curl, follow redirects)
+        run: |
+          TOKEN=probe-diagnostic-token-1234567890
+          for d in www.omaps.cn www.xomaps.com blog.xomaps.com; do
+            echo "===== $d ====="
+            curl -sS -o /tmp/body -D /tmp/head -w 'effective_ip=%{remote_ip} http_code=%{http_code} redirects=%{num_redirects} size=%{size_download}\n' \
+              -L --max-redirs 10 --connect-timeout 10 --max-time 20 \
+              "http://$d/.well-known/acme-challenge/$TOKEN" || echo "curl failed"
+            echo "-- final headers:"; head -20 /tmp/head
+            echo "-- body first 200 bytes:"; head -c 200 /tmp/body | cat -v; echo
+          done
+
+      - name: Direct IP test on our server (control group)
+        run: |
+          TOKEN=probe-diagnostic-token-1234567890
+          for d in www.omaps.cn www.xomaps.com blog.xomaps.com; do
+            echo "===== $d via 175.178.185.144 ====="
+            curl -sS -o /tmp/body2 -D /tmp/head2 -w 'http_code=%{http_code} size=%{size_download}\n' \
+              --connect-timeout 10 --max-time 20 \
+              -H "Host: $d" \
+              "http://175.178.185.144/.well-known/acme-challenge/$TOKEN" || echo "curl failed"
+            echo "-- headers:"; head -10 /tmp/head2
+            echo "-- body:"; head -c 200 /tmp/body2 | cat -v; echo
+          done
