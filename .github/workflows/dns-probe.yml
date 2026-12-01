@@ -44,3 +44,12 @@ jobs:
             echo "-- headers:"; head -10 /tmp/head2
             echo "-- body:"; head -c 200 /tmp/body2 | cat -v; echo
           done
+
+      - name: HTTPS acceptance from US runner
+        run: |
+          for d in www.omaps.cn www.xomaps.com blog.xomaps.com; do
+            echo "===== https://$d ====="
+            curl -sS --max-time 20 -o /tmp/body3 -w 'code=%{http_code} ssl_verify=%{ssl_verify_result} ip=%{remote_ip} size=%{size_download}\n' "https://$d/" || echo "curl failed"
+            echo "-- served cert:"; echo | openssl s_client -connect "$d:443" -servername "$d" 2>/dev/null | openssl x509 -noout -subject -issuer 2>/dev/null
+            echo "-- body head:"; head -c 120 /tmp/body3 | tr -d '\n'; echo
+          done
