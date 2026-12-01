@@ -1,0 +1,21 @@
+name: DNS probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dig from US runner
+        run: |
+          for d in www.omaps.cn omaps.cn www.xomaps.com xomaps.com blog.xomaps.com; do
+            echo "== $d =="
+            dig +short "$d" A
+            dig +short "$d" CNAME
+          done
+          echo "== 权威直查 www.omaps.cn =="
+          dig +short www.omaps.cn @ken.ns.cloudflare.com A
