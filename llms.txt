@@ -1,0 +1,36 @@
+# 信朴科技（Xomaps）技术博客
+
+> 广州信朴科技有限公司技术博客：户外媒体点位管理系统、多租户中台、API 治理与 AI 原生研发工程实践的一手复盘，中英双语。
+
+## 公司事实
+
+- 公司全称：广州信朴科技有限公司；品牌名：信朴科技（Xomaps）
+- 博客定位：工程实践复盘，内容自研产品与交付项目提炼，中文为主、英文对照
+- 主题方向：户外媒体点位管理（选点算法、派单同步、水印取证）、多租户架构（数据隔离、读闸）、API 治理（访问完整性、元工具收敛）、AI 落地（企业上下文、FDE、场景闸门）
+- 母公司官网：https://www.xomaps.com ；产品官网：https://www.omaps.cn
+
+## 核心页面
+
+- [博客首页](https://blog.xomaps.com/)：全部文章索引与分类
+- [2027 年企业 IT 部门的方向](https://blog.xomaps.com/post/2027-ai-directions/)
+- [AI 原生研发：产物链、门禁与度量](https://blog.xomaps.com/post/ai-native-sdlc-gates/)
+- [企业 AI 落地：企业上下文、内部 FDE 与场景闸门](https://blog.xomaps.com/post/enterprise-ai-landing/)
+- [一个 AI 项目的困局，与 AI 无关](https://blog.xomaps.com/post/ai-app-project-retrospective/)
+- [AI 不可替代的：面向客户的主营业务流程与落地引擎](https://blog.xomaps.com/post/customer-centric-workflow-engine/)
+- [归因完成不等于解决](https://blog.xomaps.com/post/attribution-is-not-resolution/)
+- [API 业务访问与完整性风险清单](https://blog.xomaps.com/post/api-access-integrity-risks/)
+- [企业开放接口的大模型元工具收敛与串联调用防护链](https://blog.xomaps.com/post/meta-tool-gateway/)
+- [MCP 工具总线：我的疑问、方案取舍与落地边界](https://blog.xomaps.com/post/mcp-tool-bus/)
+- [多租户数据隔离的读闸](https://blog.xomaps.com/post/tenant-isolation-read-gate/)
+- [派单任务的差分同步与状态收敛](https://blog.xomaps.com/post/task-diff-sync/)
+- [户外广告空位选点的完整方法链](https://blog.xomaps.com/post/grouped-spot-selection/)
+- [取证照片水印的元数据保全管线](https://blog.xomaps.com/post/exif-watermark-pipeline/)
+- [数字员工生产落地案例](https://blog.xomaps.com/post/digital-worker-as-process-node/)
+- [小成本官网的五步路径](https://blog.xomaps.com/post/low-cost-static-site-five-steps/)
+- [从文字到语音：办公信息的载体升级与 AI 的全景理解](https://blog.xomaps.com/post/voice-office-carrier-upgrade/)
+- [IT托管服务的升级：AI时代中小企业IT的新选择](https://blog.xomaps.com/post/shared-it-ai-era/)
+- [关于](https://blog.xomaps.com/about/)
+
+## 品牌释义
+
+Xomaps = eXpansion（突破与无限可能）+ Orbit（周期沉淀）+ Maps（成长路径）。内核：信为本，朴为根。口号：信朴筑路，循拓致远。
