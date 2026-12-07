@@ -85,8 +85,8 @@ enableGitInfo = false
   mainSections = ["post"]
   # 目录站级默认开启；侧栏模板对无标题文章有保护（TableOfContents 长度 > 32 才渲染）
   toc = true
-  # 品牌图标（取自 xomaps-web/public，与产品端一致）；favicon.ico 由主题模板引用，
-  # SVG / apple-touch-icon 在这里补挂
+  # 品牌图标（取自注册商标图形标记 brand/trademark/export-xinpu-ai/01-symbol）；
+  # favicon.ico 由主题模板引用，SVG / apple-touch-icon 在这里补挂
   CustomHeadHTML = '''
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
