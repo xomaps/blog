@@ -163,6 +163,38 @@ body {
   margin: 0 auto;
 }
 
+/* 完整字标 logo：等比缩放，暗色模式切换白字版 */
+.logo__link {
+  display: block;
+}
+
+.logo__img {
+  display: inline-block;
+  width: 176px;
+  max-width: 80vw;
+  height: auto;
+  max-height: none;
+}
+
+.logo__img--dark {
+  display: none;
+}
+
+html[data-theme="dark"] .logo__img--light {
+  display: none;
+}
+
+html[data-theme="dark"] .logo__img--dark {
+  display: inline-block;
+}
+
+.logo__tagline--block {
+  display: block;
+  padding-top: 14px;
+  margin-top: 0;
+  text-align: center;
+}
+
 /* 被引内容下划线：淡色虚线，弱于正文、不抢文字 */
 .content u {
   text-decoration: underline dashed;
