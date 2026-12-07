@@ -43,7 +43,7 @@ enableGitInfo = false
       description = "Xomaps team engineering blog: outdoor-advertising spot management, multi-tenant platform, API governance and engineering practice."
     [languages.en.params.logo]
       image = "/images/xomaps-logo.svg"
-      imageDark = "/images/xomaps-logo-dark.svg"
+      title = "Xomaps Tech Blog"
       subtitle = "AI-Native Engineering & Practice"
     [languages.en.menu]
       # 内部链接必须用 pageRef（Hugo 按当前语言解析页面、自动加 /en/ 前缀）；
@@ -100,9 +100,9 @@ enableGitInfo = false
   dateFormat = "2006-01-02"
 
   [params.logo]
-    # 站点级覆盖 layouts/_partials/logo.html 使用：完整字标 logo（含 Xomaps 字样），暗色模式换白字版
+    # 主题混合模式：图形标记 + 标题文字；图形无灰字，中英站共用一份 SVG
     image = "/images/xomaps-logo.svg"
-    imageDark = "/images/xomaps-logo-dark.svg"
+    title = "信朴科技 Xomaps Tech"
     subtitle = "AI 原生研发与工程实践"
 
   # Waline 评论与浏览量。后端为 Cloudflare Workers + D1（社区实现 Waline_On_Worker，

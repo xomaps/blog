@@ -163,36 +163,13 @@ body {
   margin: 0 auto;
 }
 
-/* 完整字标 logo：等比缩放，暗色模式切换白字版 */
-.logo__link {
+/* 混合模式：图形标记只作图标，标题文字由主题 logo__title 渲染 */
+.logo--mixed .logo__img {
   display: block;
-}
-
-.logo__img {
-  display: inline-block;
-  width: 176px;
-  max-width: 80vw;
+  width: 64px;
+  max-width: 64px;
   height: auto;
-  max-height: none;
-}
-
-.logo__img--dark {
-  display: none;
-}
-
-html[data-theme="dark"] .logo__img--light {
-  display: none;
-}
-
-html[data-theme="dark"] .logo__img--dark {
-  display: inline-block;
-}
-
-.logo__tagline--block {
-  display: block;
-  padding-top: 14px;
-  margin-top: 0;
-  text-align: center;
+  margin: 0 auto;
 }
 
 /* 被引内容下划线：淡色虚线，弱于正文、不抢文字 */
