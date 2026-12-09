@@ -36,6 +36,7 @@ enableGitInfo = false
     [languages.zh-cn.params]
       description = "信朴科技（Xomaps）团队技术博客：点位管理系统、多租户中台、API 治理与工程实践。"
       homeTitle = "信朴科技 Xomaps 技术博客 - AI 原生研发与工程实践"
+      homeH1 = "信朴科技 Xomaps 技术博客"
   [languages.en]
     label = "English"
     weight = 2
@@ -43,6 +44,7 @@ enableGitInfo = false
     [languages.en.params]
       description = "Xomaps team engineering blog: outdoor-advertising spot management, multi-tenant platform, API governance and engineering practice."
       homeTitle = "Xomaps Tech Blog - AI-Native Engineering & Practice"
+      homeH1 = "Xomaps Tech Blog"
     [languages.en.params.logo]
       title = "Xomaps Tech Blog"
       subtitle = "AI-Native Engineering & Practice"
