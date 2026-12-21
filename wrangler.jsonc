@@ -1,18 +1,8 @@
 {
-  // Cloudflare Workers 配置：部署 Hugo 构建产物（public/）为静态资源站点
-  // 部署命令：npx wrangler deploy（需先 wrangler login 或设置 CLOUDFLARE_API_TOKEN）
-  "name": "blog",
-  "compatibility_date": "2026-11-01",
-  // 只经 blog.xomaps.com 对外，关闭 workers.dev 生产与版本预览 URL
-  "workers_dev": false,
-  "preview_urls": false,
-  // 显式声明路由：保证每次 deploy 有可部署目标（无 routes 会 No targets deployed，只传版本不生效）
-  "routes": [
-    { "pattern": "blog.xomaps.com", "zone_name": "xomaps.com" }
-  ],
-  "assets": {
-    "directory": "./public",
-    // Hugo 生成的 404.html 作为未匹配路径的响应
-    "not_found_handling": "404-page"
-  }
+  // Cloudflare Pages 配置：部署 Hugo 构建产物（public/）为静态站点
+  // 项目名 xomaps-blog；部署命令：npx wrangler pages deploy public --project-name xomaps-blog
+  // 自定义域名 blog.xomaps.com 在 CF dashboard 的 Pages 项目里绑定（CNAME 自动配置）
+  "name": "xomaps-blog",
+  "pages_build_output_dir": "./public",
+  "compatibility_date": "2026-11-01"
 }

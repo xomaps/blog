@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy to Cloudflare Pages
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: pages-deploy
@@ -28,11 +28,9 @@ jobs:
       - name: Build
         run: hugo --minify --gc --baseURL "https://blog.xomaps.com/"
 
-      - name: Deploy to gh-pages
-        uses: peaceiris/actions-gh-pages@v4
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: gh-pages
-          publish_dir: ./public
-          force_orphan: true
-          cname: blog.xomaps.com
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: c16936d7c0c2e9356e8af8882f837609
+          command: pages deploy public --project-name xomaps-blog --branch main --commit-dirty=true
