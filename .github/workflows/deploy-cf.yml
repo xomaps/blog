@@ -1,7 +1,7 @@
-name: Deploy to Cloudflare Pages and self-hosted
+name: Deploy to Cloudflare Workers and self-hosted
 
-# 推送 main 双线部署：CF Pages（xomaps-blog，主要服务 blog-en.xomaps.com）+ 自建服务器 rsync（blog.xomaps.com，为百度收录自托管）
-# Secrets：CLOUDFLARE_API_TOKEN（CF Pages）；SERVER_HOST / SERVER_USER / SERVER_SSH_KEY（自托管线，
+# 推送 main 双线部署：CF Worker blog（Cloudflare「Workers & Pages」下既有项目）+ 自建服务器 rsync（blog.xomaps.com，为百度收录自托管）
+# Secrets：CLOUDFLARE_API_TOKEN（CF Worker）；SERVER_HOST / SERVER_USER / SERVER_SSH_KEY（自托管线，
 #   未配置时自托管步骤自动跳过，不影响 CF 线）。
 # 两线使用同一份 Hugo 双语产物（中文在 /，英文在 /en/）。
 # 服务器目录：/work/omaps-deploy/nginx/sites/blog-site（容器 /usr/share/nginx/blog-site），
@@ -38,13 +38,10 @@ jobs:
       - name: Build
         run: hugo --minify --gc
 
-      - name: Deploy to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: c16936d7c0c2e9356e8af8882f837609
-          wranglerVersion: "4.176.0"
-          command: pages deploy public --project-name xomaps-blog --branch main --commit-dirty=true
+      - name: Deploy to Cloudflare Worker (blog)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx -y wrangler@4.176.0 deploy --config wrangler.jsonc
 
       - name: Deploy to self-hosted server (rsync over SSH)
         env:
