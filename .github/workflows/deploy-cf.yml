@@ -43,6 +43,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: c16936d7c0c2e9356e8af8882f837609
+          wranglerVersion: "4.176.0"
           command: pages deploy public --project-name xomaps-blog --branch main --commit-dirty=true
 
       - name: Deploy to self-hosted server (rsync over SSH)
