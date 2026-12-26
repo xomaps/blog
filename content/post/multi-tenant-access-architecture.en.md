@@ -1,6 +1,6 @@
 ---
 title: "Access Control Architecture for Multi-Tenant SaaS: Subject Capability Codes, Data Scopes, and Catalog-Driven Configuration"
-date: 2026-12-27T09:00:00+08:00
+date: 2026-12-27T00:00:00+08:00
 description: "The hard part of access control in multi-tenant B2B SaaS is not authenticating a request; it is keeping tenant and industry variation, permission combinatorics, and cross-module consistency under one rule. This article describes a platform kernel that collapses interface domains, business subjects, capability coordinates, data scopes, platform catalogs, and related reads into a single evaluation, and how architecture guards and contract tests keep that design from drifting."
 categories:
   - Architecture & Security
