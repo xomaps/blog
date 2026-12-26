@@ -1,7 +1,7 @@
 ---
 title: "Access Control Architecture for Multi-Tenant SaaS: Subject Capability Codes, Data Scopes, and Catalog-Driven Configuration"
 date: 2026-12-27T00:00:00+08:00
-description: "The hard part of access control in multi-tenant B2B SaaS is not authenticating a request; it is keeping tenant and industry variation, permission combinatorics, and cross-module consistency under one rule. This article describes a platform kernel that collapses interface domains, business subjects, capability coordinates, data scopes, platform catalogs, and related reads into a single evaluation, and how architecture guards and contract tests keep that design from drifting."
+description: "The hard part of access control in multi-tenant B2B SaaS is not authenticating a request; it is keeping tenant and industry variation, permission combinatorics, and cross-module consistency under one rule. These notes record how we organized authorization on a multi-tenant platform: folding endpoints, business subjects, capability codes, data scopes, platform catalogs, and related reads into a single evaluation, and freezing the rules with architecture guards and contract checks."
 categories:
   - Architecture & Security
 tags:
@@ -14,9 +14,9 @@ tags:
 toc: true
 ---
 
-> This is an access-control architecture note, scoped to multi-tenant, multi-role, multi-subject B2B SaaS platforms. The figures come from the current code baseline of one working implementation; organization names, customer details, and deployment topology are omitted. The subject is kernel mechanism and boundary, not how authorization is written inside a single business feature.
+> These are access-control architecture notes drawn from practice: how we organized permissions and shared constraints on one multi-tenant, multi-role, multi-subject B2B SaaS platform. Organization names, customer details, and deployment topology are omitted. The mechanisms and trade-offs come from a concrete implementation, offered for reference rather than as a generic specification for every system.
 
-The conclusion first: **the hard part of access control in multi-tenant SaaS is not authenticating a single call; it is collapsing "who can see what" into one evaluation that is decidable, checkable, and regression-verifiable.** The implementation is a combination of three things: 1) a capability coordinate of subject type × action that folds 13 interface domains and 12 business subject types into 87 capability coordinates and 101 permission items, evaluated by a single authorizer and denied by default; 2) tenant and industry variation delegated to database catalogs, where 61 catalog records, 19 functional units, 2 industry solutions, and 8 panel records drive menus, routes, page mounts, and tenant parameters — no release required for a new industry; 3) rules frozen by 6 backend architecture guards, 18 frontend static guards, and 2,910 backend automated tests, so the design intent does not drift with iteration.
+The conclusion first: **the hard part of access control in multi-tenant SaaS is not authenticating a single call; it is collapsing "who can see what" into one evaluation that is decidable, checkable, and regression-verifiable.** In our implementation three parts cooperate: 1) a capability coordinate of subject type × action that folds endpoints, business subjects, and actions into one set of capability codes, evaluated by a single authorizer and denied by default; 2) tenant and industry variation delegated to database catalogs that drive menus, routes, page mounts, and tenant parameters, so a new industry or tenant ships by configuration rather than by release; 3) rules frozen by architecture guards, static checks, and automated regression, so the design intent does not drift with iteration.
 
 ## 1. Problems and Design Principles
 
@@ -33,20 +33,20 @@ The shared constraints of an enterprise multi-tenant platform cluster in four pl
 
 ### 2. Six design principles
 
-Six principles follow from those problems; each has a concrete mechanism later in this article rather than a statement of intent.
+Six principles follow from those problems. Each has a concrete mechanism later in these notes rather than a statement of intent.
 
 | Principle | Meaning | Mechanism |
 |---|---|---|
 | Single source of truth | One authoritative definition and one evaluation entry per rule | Subject capability authorizer, frontend access evaluator, database catalogs |
 | Deny by default | Ungranted endpoints, actions, and page mounts are rejected | Always-on capability guard, failed mount hides the page, extension resolver defaults to deny |
 | Catalog-driven | Volatile business configuration lives in database catalogs, not in code | Platform catalog, tenant functional units, industry solutions, panel catalog |
-| Contract first | Frontend and backend share field, enum, pagination, and error-code contracts | Contract alignment guard, unified rejection codes, unified permission-code normalization |
-| Guards as code | Executable checks replace verbal conventions | 6 backend architecture guards, 18 frontend static guards, architecture baseline |
+| Contract first | Frontend and backend share field, enum, pagination, and error-code semantics | Contract alignment guard, unified rejection semantics, unified permission-code normalization |
+| Guards as code | Executable checks replace verbal conventions | Architecture guards, frontend static checks, architecture baseline |
 | Reversible change | New capabilities ship behind switches and are observed before rollout | Chained-read switch, dual token formats, static catalog baseline fallback |
 
 ### 3. Criterion: deny by default and single evaluation
 
-<u>OWASP API Security Top 10 2023 API5 (Broken Function Level Authorization) recommends enforcing a deny-all default that requires explicit grants and keeping a consistent, easy-to-analyze authorization module</u><sup>[1]</sup>. The platform applies the same criterion: authorization comes from one evaluation entry only, and anything not explicitly granted — endpoint, action, or page mount — is rejected. Exceptions never exist as role special-casing in code; they exist only as auditable capability codes and data-scope configuration.
+<u>OWASP API Security Top 10 2023 API5 (Broken Function Level Authorization) recommends enforcing a deny-all default that requires explicit grants and keeping a consistent, easy-to-analyze authorization module</u><sup>[1]</sup>. Our criterion matches: authorization comes from one evaluation entry only, and anything not explicitly granted — endpoint, action, or page mount — is rejected. Exceptions never exist as role special-casing in code; they exist only as auditable capability codes and data-scope configuration.
 
 The criterion binds both ends. The backend relies on one authorization kernel and one path inventory; the frontend relies on one access evaluation function, and a convergence guard reconciles them rule by rule so the two sides cannot drift apart.
 
@@ -60,41 +60,36 @@ Identity and permissions are preconditions for every business domain. The platfo
 
 Login is OAuth2 / OIDC based, and the access token format is configured per client: a self-contained token (SELF_CONTAINED, a JWT) is bulky but lets external systems verify it offline; an opaque token (REFERENCE) is small and lets the server control it immediately. The resource server normalizes both formats into one session permission set. Business domains program against capability codes and never observe the token format.
 
-<u>RFC 7662 defines OAuth 2.0 Token Introspection: a resource server queries the authorization server for token state and metadata instead of requiring a readable assertion inside the token</u><sup>[2]</sup>. That is exactly how an opaque token is validated, and it determines something the frontend cannot assume away: permission codes are not necessarily decodable locally. The platform keeps the frontend agnostic to token format. A self-contained token is decoded from its claims as a fast path; for an opaque token, the profile endpoint returns the permission set held by the server, and the frontend feeds it through the same normalization function — strip the `SCOPE_` prefix, drop role and tenant markers, keep only capability codes containing a colon, deduplicate preserving order.
+<u>RFC 7662 defines OAuth 2.0 Token Introspection: a resource server queries the authorization server for token state and metadata instead of requiring a readable assertion inside the token</u><sup>[2]</sup>. That is exactly how an opaque token is validated, and it determines something the frontend cannot assume away: permission codes are not necessarily decodable locally. Our approach keeps the frontend agnostic to token format. A self-contained token is decoded from its claims as a fast path; for an opaque token, the profile endpoint returns the permission set held by the server, and the frontend feeds it through the same normalization function — strip scope prefixes, drop role and tenant markers, keep only capability codes, deduplicate preserving order.
 
 One real trap deserves calling out. If the frontend bakes in the assumption that permission codes always come from JWT claims, switching a client to opaque tokens makes local decoding fail, the permission set is permanently empty, and since page mounts deny by default, whole features disappear with no error message. The fix is not to relax deny-by-default but to add the server-side source, and to make the first navigation of the route guard wait for that backfill when the permission set is empty and the profile has not loaded yet, so the first screen is not misjudged.
 
 ### 2. Subject capability coordinates and a single criterion
 
-<u>NIST SP 800-162 describes an attribute-based access control (ABAC) decision as the evaluation of four attribute categories: subject, object, operation, and environment</u><sup>[3]</sup>. The platform lands that model on business subjects: the origin of the permission system is not a URL but "who performs which action on which business subject". Accordingly, endpoints fall into 13 interface domains claiming 15 top-level URL path segments, 12 business subject types are modeled, and subject actions are abstracted into 87 capability coordinates. There are 80 endpoint declarations — 46 direct and 34 module-owned — and permission items fall into four classes totaling 101.
+<u>NIST SP 800-162 describes an attribute-based access control (ABAC) decision as the evaluation of four attribute categories: subject, object, operation, and environment</u><sup>[3]</sup>. The platform lands that model on business subjects: the origin of the permission system is not a URL but "who performs which action on which business subject". Accordingly, endpoints are grouped into domains, authorizable objects are mapped onto business subject types, subject actions are abstracted into capability coordinates and mapped to decidable capability codes, and permission items fall into four classes: subject capability, module entry, platform resource, and general.
 
-| Permission class | Count | Purpose |
+| Permission class | Purpose |
+|---|---|
+| Subject capability (SUBJECT) | Capability coordinates on business subjects, granted as capability codes |
+| Module entry (MODULE_ENTRY) | Entry permission for tenant functional units |
+| Platform resource (PLATFORM_RESOURCE) | Access control for platform-level resources |
+| General (GENERAL) | Endpoints available to any authenticated user |
+
+Evaluation concentrates in a single subject capability authorizer that recognizes only direct capability codes, path-derived capability codes, the platform administration code, and the analytics read-only code. Three constraints are non-negotiable: 1) module permission codes are no longer a fallback for subject capabilities; 2) the platform administrator criterion is a capability code, not a super-role; 3) the subject capability guard is always on, with no switch and no shadow mode, and a missing code is rejected outright. The assignable permission classes per role template converge accordingly: system roles may only assign platform resources, module entries, and general items, while position, position-template, and custom roles may also assign subject capabilities.
+
+### 3. Layered rejection semantics
+
+Failure reasons are layered into fixed business semantics, so the frontend can decide whether to re-authenticate, prompt for subscription, lock out, or degrade silently; error handling therefore no longer depends on the specific endpoint or on HTTP error pages.
+
+| Semantics | Meaning | Frontend handling |
 |---|---|---|
-| Subject capability (SUBJECT) | 87 | Capability coordinates on business subjects, granted as capability codes |
-| Module entry (MODULE_ENTRY) | 10 | Entry permission for tenant functional units |
-| Platform resource (PLATFORM_RESOURCE) | 3 | Access control for platform-level resources |
-| General (GENERAL) | 1 | Endpoints available to any authenticated user |
-| Total | 101 | All permission items managed by one authorization model |
+| Unauthorized | Unauthorized access or unregistered endpoint | Redirect to login or report no access |
+| Feature not enabled | Tenant has not subscribed to the required module | Prompt that the feature is not enabled and block direct route access |
+| Tenant locked | Tenant is in a locked state | Show a modal and sign out |
+| Authenticated but not entitled | Authenticated but not entitled to the target resource | Return a sanitized empty shell so resource existence cannot be probed |
+| Missing capability | Missing the target subject capability code | Report no permission and keep the current context |
 
-Evaluation concentrates in a single subject capability authorizer that recognizes exactly four kinds of grants: direct capability codes, path-derived capability codes, the platform administration code, and the analytics read-only code. Three constraints are non-negotiable: 1) module permission codes are no longer a fallback for subject capabilities; 2) the platform administrator criterion is a capability code, not a super-role; 3) the subject capability guard is always on, with no switch and no shadow mode, and a missing code always returns 40305. The assignable permission classes per role template converge accordingly: system roles may only assign platform resources, module entries, and general items, while position, position-template, and custom roles may also assign subject capabilities.
-
-### 3. Five rejection semantics
-
-Failure reasons are distinguished by five stable business codes, so the frontend can decide whether to re-authenticate, prompt for subscription, lock out, or degrade silently; error handling no longer depends on the specific endpoint or on HTTP error pages.
-
-| Code | Meaning | Frontend handling |
-|---|---|---|
-| 40101 | Unauthorized access or unregistered endpoint | Redirect to login or report no access |
-| 40302 | Tenant has not subscribed to the required module | Prompt that the feature is not enabled and block direct route access |
-| 40303 | Tenant is locked | Show a modal and sign out |
-| 40304 | Authenticated but not entitled to the target resource | Return a sanitized empty shell so resource existence cannot be probed |
-| 40305 | Missing subject capability code | Report no permission and keep the current context |
-
-For a missing capability, for example, the HTTP status is 200 and the business code is 40305, with a uniform body that the frontend handles centrally:
-
-```json
-{"code": 40305, "message": "You do not have permission to perform this operation", "data": null}
-```
+For a missing capability, for example, the failure returns a unified business code with an empty data body, and the frontend handles it centrally rather than through HTTP error pages or per-endpoint messages.
 
 Figure 2 shows the full decision order for a protected request: session, feature subscription, capability code, and data scope converge layer by layer, and any failing layer rejects early before business logic runs.
 
@@ -102,16 +97,16 @@ Figure 2 shows the full decision order for a protected request: session, feature
 
 ### 4. Roles, position templates, and data-scope resolution
 
-Roles aggregate permission codes; data scope constrains which data the same permission can see. Data scope is declared per subject type and can be overridden per role or position template; without an override it falls back to the role default. Resolution follows a fixed precedence into a single entry point.
+Roles aggregate permission codes; data scope constrains which data the same permission can see. Data scope is declared per subject type and can be overridden per role or position template; without an override it falls back to the role default. Resolution converges on a single entry point in a fixed order, stopping at the first hit.
 
-| Priority | Source | Note |
-|---|---|---|
-| 1 | Department override | Finest-grained organizational exception |
-| 2 | Custom role, subject-level | Role override for one subject type |
-| 3 | Custom role default | Default data scope at role level |
-| 4 | Position template, subject-level | Subject-level override on the template |
-| 5 | Position template default | Default data scope of the template |
-| 6 | Position level default | Fallback level |
+| Resolution source (highest to lowest) | Note |
+|---|---|
+| Department override | Finest-grained organizational exception |
+| Custom role, subject-level | Role override for one subject type |
+| Custom role default | Default data scope at role level |
+| Position template, subject-level | Subject-level override on the template |
+| Position template default | Default data scope of the template |
+| Position level default | Fallback level |
 
 Two engineering details: when an account holds several custom roles, the widest data scope among them wins, which fits multi-post assignments; resolution errors are swallowed and fall back safely — better to see less than to widen visibility. The authorization UI is one configuration drawer: the top sets the role's default data scope, the subject tree offers overrides only on subject rows, and saving submits permissions and data scopes in parallel, so two separate screens cannot diverge. Platform pages open data scope only for position templates, and the template that defaults to everyone stays at "all" and cannot be edited.
 
@@ -121,62 +116,59 @@ If industry variation lives in code, every customer request requires development
 
 ### 1. Platform catalog: defined once, consumed twice
 
-The platform catalog currently holds 61 records across five metadata types — approval types, business lines, data-scope domains, tenant parameter categories, and tenant parameters. It is loaded in full at startup, and a load failure blocks startup so the system never runs on half a configuration.
+The platform catalog keeps volatile business metadata in one database: approval types, business lines, data-scope domains, tenant parameter categories, and tenant parameters. It is loaded in full at startup, and a load failure blocks startup so the system never runs on half a configuration.
 
-| Catalog type | Count | Purpose |
-|---|---|---|
-| Approval type (AUDIT_TYPE) | 23 | Runtime override of label, owning module, ordering, and landing page |
-| Business line (BUSINESS_LINE) | 6 | Business-line dictionary and presentation semantics |
-| Data-scope domain (DATA_SCOPE_DOMAIN) | 3 | Domain partitioning for data scope |
-| Tenant setting category (TENANT_SETTING_CATEGORY) | 8 | Grouping order and titles on the settings page |
-| Tenant setting (TENANT_SETTING) | 21 | Parameter key, default, validation, rendering |
-| Total | 61 | Served by one catalog endpoint, shared by both ends |
+| Catalog type | Purpose |
+|---|---|
+| Approval type (AUDIT_TYPE) | Runtime override of label, owning module, ordering, and landing page |
+| Business line (BUSINESS_LINE) | Business-line dictionary and presentation semantics |
+| Data-scope domain (DATA_SCOPE_DOMAIN) | Domain partitioning for data scope |
+| Tenant setting category (TENANT_SETTING_CATEGORY) | Grouping order and titles on the settings page |
+| Tenant setting (TENANT_SETTING) | Parameter key, default, validation, rendering |
 
 The frontend ships a static baseline: when the catalog endpoint succeeds, the database wins at runtime; when it flaps, the baseline takes over so pages do not fail wholesale. Adding a tenant parameter or an approval type means maintaining catalog rows only — no SQL change, no frontend page change.
 
 ### 2. Tenant features, industry solutions, and panel catalog
 
-Subscribable features are described by functional units, 19 of them today; the platform offers 2 industry solutions and 8 panel records carrying each panel's route module, icon, landing path, lock flag, and personal flag. An industry solution selects functional units, functional units determine panel visibility, and panels constrain page mounts.
+Subscribable features are described by functional units; a group of functional units forms an industry solution that brings a vertical shape online quickly; the panel catalog records each panel's route module, icon, landing path, lock flag, and personal flag. An industry solution selects functional units, functional units determine panel visibility, and panels constrain page mounts.
 
-The three-level structure takes effect in four places from one dataset: menus and navigation are clipped by the access evaluator; the route guard blocks direct access to unsubscribed features; the page mount layer renders or refuses by the same kernel; and the backend backs it with a feature filter guard returning 40302 for unsubscribed modules. The two ends close the loop, so there is no state where only the frontend hides or only the backend blocks.
+The three-level structure takes effect in several places from one dataset: menus and navigation are clipped by the access evaluator; the route guard blocks direct access to unsubscribed features; the page mount layer renders or refuses by the same kernel; and the backend backs it with a feature filter guard that rejects requests to unsubscribed modules. The two ends close the loop, so there is no state where only the frontend hides or only the backend blocks.
 
 ### 3. Related-read SPI and chained traversal
 
-The same contract reappears on customer, opportunity, and finance pages. If each page implemented its own query and authorization, endpoint count, field semantics, and leak risk would all grow together. The platform collapses related reads into an explicitly registered SPI: each business domain implements it per target subject type, with 9 resource implementations today (3 each for finance, supply chain, and administration), each delegating to the domain's existing services and queries rather than re-projecting fields in the related-read layer.
+The same contract reappears on customer, opportunity, and finance pages. If each page implemented its own query and authorization, endpoint count, field semantics, and leak risk would all grow together. The platform collapses related reads into an explicitly registered SPI: each business domain implements it per target subject type, delegating to that domain's existing services and queries rather than re-projecting fields in the related-read layer.
 
 The related-read service itself does only four things — target addressing, permission check, parent access check, and ownership assertion — and then delegates. <u>OWASP API1:2023 lists accessing another party's data by object identifier as Broken Object Level Authorization</u><sup>[4]</sup>, and the parent check and ownership assertion map directly onto that channel: the caller must be able to see the parent object, and the target must actually belong to that parent; missing either one rejects.
 
-| Dimension | Value | Note |
-|---|---|---|
-| Resource implementations | 9 | 3 each for finance, supply chain, administration; delegate to existing services |
-| Related-read endpoints | 40 | 34 single-hop endpoints plus 6 chain templates |
-| Read semantics | 2 | SUMMARY list only; DETAIL list plus detail; out-of-scope reads return one fixed message |
-| Whitelisted chain edges | 9 | Only explicitly declared edges may propagate |
-| Chain templates | 6 | Reuse the first-hop path capability code |
-| Max chain depth | 5 | Page sizes fixed at 1, 20, 50 |
+| Design point | Practice |
+|---|---|
+| Resource implementations | Registered per target subject type; delegate to existing domain services and queries without re-projecting fields |
+| Read semantics | SUMMARY list only; DETAIL list plus detail; out-of-scope reads return one fixed message so existence cannot be probed |
+| Chained traversal | Only explicitly declared relationship edges may propagate; chain templates derive from them and reuse the first-hop path capability code |
+| Chain depth and paging | Max chain depth is configurable with a cap; paging is limited to a few fixed sizes to avoid deep-page scans |
 
 Chained traversal is fenced by four rules: 1) every hop checks three conditions — DETAIL relationship semantics, propagation allowed, ownership asserted; 2) intermediate node details are never loaded and intermediate subject data scopes are never stacked, so authorization rests on the root permission and per-hop ownership only; 3) a visited set prevents cycles, and the audit trail marks the chained origin; 4) the capability sits behind a switch per environment, off by default in code, while the mapping is always registered so endpoint scanning and the authorization matrix stay complete even with the switch off.
 
 ### 4. Frontend access clipping and contract alignment
 
-Backend rules only hold when the frontend executes them identically. Menus, buttons, direct route access, and page mounts all call one access evaluation function with per-scenario semantics: navigation and menus may degrade to allow when the state is unknown, page mounts deny by default, and an in-flight request never flips to a wrong denial or allowance. Page extension follows the same gate evaluation: the kernel defines mount points, extension slots, and extension tabs; order, finance, and payment-request tabs on the customer detail page plug in as contributions, and host pages neither know the concrete module nor hard-code module or capability checks, which a dedicated guard verifies. The extension resolver denies everything when no configuration is injected.
+Backend rules only hold when the frontend executes them identically. Menus, buttons, direct route access, and page mounts all call one access evaluation function with per-scenario semantics: navigation and menus may degrade to allow when the state is unknown, page mounts deny by default, and an in-flight request never flips to a wrong denial or allowance. Page extension follows the same gate evaluation: the kernel defines mount points, extension slots, and extension tabs; related tabs on a business detail page plug in as contributions, and host pages neither know the concrete module nor hard-code module or capability checks, which a dedicated guard verifies. The extension resolver denies everything when no configuration is injected.
 
-API contracts are guarded by machine checks covering eleven rule families: enums match backend dictionary keys, enum names are bound, page size never exceeds 200, oversized paging is banned, table fields must hit backend fields, deprecated fields are rejected, frontend module codes must exist in the catalog, data-status enums agree, business-code constants agree, internal security paths must not be called, and so on. The scan covers 676 frontend source files, 91 backend dictionary keys, and 19 functional units; contract drift fails before commit instead of surfacing after release.
+API contracts are guarded by a set of machine checks: enums match backend dictionary keys, enum names are bound, page size has an upper bound, oversized paging is banned, table fields must hit backend fields, deprecated fields are rejected, frontend module codes must exist in the catalog, data-status enums agree, business-code constants agree, internal security paths must not be called, and so on. Contract drift fails before commit instead of surfacing after release.
 
 ## 4. Engineering Governance and Boundaries
 
 Good architecture needs governance to stay true. The platform splits quality requirements into executable guards, tests, and baselines: deterioration in any dimension fails the build or trips the baseline.
 
-### 1. Four quality lines
+### 1. Quality lines
 
-| Line | Mechanism | Current constraint |
+| Line | Mechanism | How it binds |
 |---|---|---|
-| Architecture boundary | 6 backend architecture guards | Layering direction, architecture baseline, controller data access, audit write paths, SQL layout, subject capability coverage all pass |
-| Backend behavior | Full unit tests plus formatting gate | 2,910 tests with 0 failures; formatting check with 0 violations |
-| Frontend static quality | 18 static guards, type check, production build | Type-error baseline at 0; contract alignment and access convergence guards pass |
-| Runtime consistency | Catalog startup load, authorization matrix snapshot, unified rejection codes | Load failure blocks startup; missing capability always 40305 |
+| Architecture boundary | Backend architecture guards | Layering direction, architecture baseline, controller data access, audit write paths, SQL layout, subject capability coverage; crossing a line fails the build |
+| Backend behavior | Full unit tests plus formatting gate | All tests pass, zero formatting violations |
+| Frontend static quality | Static checks, type check, production build | Type-error baseline at zero; contract alignment and access convergence guards pass |
+| Runtime consistency | Catalog startup load, authorization matrix snapshot, unified rejection semantics | Load failure blocks startup; a missing capability is rejected uniformly |
 
-Of the tests, 40 depend on an external database and skip automatically when none is available; the rest run locally. Cross-cutting needs such as command deduplication use distributed reservation keys over four dimensions — tenant, user, class, and parameters — and degrade to local deduplication when the cache fails, never blocking the main flow.
+Tests that depend on an external database skip automatically when none is available; cross-cutting needs such as command deduplication reserve distributed keys over tenant, user, class, and parameters, and degrade to local deduplication when the cache fails, never blocking the main flow.
 
 ### 2. Key trade-offs
 
@@ -190,7 +182,7 @@ Of the tests, 40 depend on an external database and skip automatically when none
 
 ### 3. Applicability boundaries
 
-This scheme suits medium-to-large B2B SaaS platforms that are multi-tenant, multi-role, multi-subject, and need configurable feature boundaries per industry and customer. It asks for a platform-maintenance mindset and sustained investment in catalog governance and guard upkeep. For single-tenant, lightweight tools, modularity and catalog machinery add unnecessary complexity and can be trimmed. The platform is currently a modular monolith, which suits small teams well; as domains and teams grow, it can be split gradually along the engine boundaries already defined.
+This approach suits medium-to-large B2B SaaS platforms that are multi-tenant, multi-role, multi-subject, and need configurable feature boundaries per industry and customer. It asks for a platform-maintenance mindset and sustained investment in catalog governance and guard upkeep. For single-tenant, lightweight tools, modularity and catalog machinery add unnecessary complexity and can be trimmed. The platform is currently a modular monolith, which suits small teams well; as domains and teams grow, it can be split gradually along the engine boundaries already defined.
 
 ## Closing
 
